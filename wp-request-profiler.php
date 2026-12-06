@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name: WP Request Profiler
- * Description: On-demand WordPress request profiler for admins. Captures request timings, hooks, SQL queries and included files.
+ * Plugin Name: پروفایلر درخواست وردپرس
+ * Description: On-demand WordPress request profiler for admins. Captures request timings, hooks, تعداد پرس‌وجوها and included files.
  * Version: 0.3.0
  * Author: OpenAI
  * Requires PHP: 7.4
@@ -201,7 +201,7 @@ final class WPR_Request_Profiler {
     }
 
     public static function admin_menu() {
-        add_management_page('WP Request Profiler', 'Request Profiler', self::CAP, 'wprp', array(__CLASS__, 'admin_page'));
+        add_management_page('پروفایلر درخواست وردپرس', 'پروفایلر درخواست', self::CAP, 'wprp', array(__CLASS__, 'admin_page'));
     }
 
     public static function admin_page() {
@@ -210,40 +210,42 @@ final class WPR_Request_Profiler {
         if (isset($_POST['wprp_generate']) && check_admin_referer('wprp_generate_token')) {
             $token = wp_generate_password(40, false, false);
             update_option(self::OPT, $token, false);
-            echo '<div class="notice notice-success"><p>Profiling token generated.</p></div>';
+            echo '<div class="notice notice-success"><p>کلید ثبت درخواست ساخته شد.</p></div>';
         }
         if (isset($_POST['wprp_delete']) && check_admin_referer('wprp_delete_reports')) {
             self::delete_reports();
-            echo '<div class="notice notice-success"><p>Reports deleted.</p></div>';
+            echo '<div class="notice notice-success"><p>گزارش‌ها حذف شدند.</p></div>';
         }
         $url = add_query_arg('wprp', rawurlencode((string)$token), home_url('/'));
-        echo '<div class="wrap wprp-dashboard"><header class="wprp-hero"><h1>WP Request Profiler</h1><p>Inspect WordPress execution and browser resource loading.</p></header>';
-        echo '<section class="wprp-panel"><h2>Capture a request</h2>';
-        echo '<p>Profiling runs only when the token is present and the request belongs to a logged-in administrator. Use the URL below while logged in. Remove the query parameter to stop profiling.</p>';
+        echo '<div class="wrap wprp-dashboard" dir="rtl" lang="fa"><header class="wprp-hero"><h1>پروفایلر درخواست وردپرس</h1><p>زمان پردازش وردپرس و بارگذاری فایل‌های مرورگر را بررسی کنید.</p></header>';
+        echo '<section class="wprp-panel"><h2>ثبت درخواست</h2>';
+        echo '<p>ثبت درخواست فقط زمانی انجام می‌شود که با حساب مدیر وارد شده باشید و نشانی صفحه کلید ثبت را داشته باشد. برای توقف ثبت، پارامتر را از نشانی حذف کنید.</p>';
         echo '<form method="post">';
         wp_nonce_field('wprp_generate_token');
-        echo '<p><button class="button button-primary" name="wprp_generate" value="1">Generate / rotate token</button></p></form>';
+        echo '<p><button class="button button-primary" name="wprp_generate" value="1">ساخت یا تعویض کلید</button></p></form>';
         if ($token) {
-            echo '<p><strong>Current profiling URL:</strong><br><code style="word-break:break-all">' . esc_html($url) . '</code></p>';
-            echo '<p>To profile a specific page, append <code>?wprp=TOKEN</code> to that page URL. For a URL that already has parameters, use <code>&amp;wprp=TOKEN</code>.</p>';
+            echo '<p><strong>نشانی ثبت درخواست</strong><br><code style="word-break:break-all">' . esc_html($url) . '</code></p>';
+            echo '<p>برای ثبت یک صفحه، <code>?wprp=TOKEN</code> را به پایان نشانی اضافه کنید. اگر نشانی از قبل پارامتر دارد، از این شکل استفاده کنید <code>&amp;wprp=TOKEN</code>.</p>';
         } else {
-            echo '<p>No token yet. Generate one first.</p>';
+            echo '<p>ابتدا یک کلید بسازید.</p>';
         }
-        echo '</section><section class="wprp-panel"><h2>Saved reports</h2>';
+        echo '</section><section class="wprp-panel"><h2>گزارش‌های ذخیره‌شده</h2>';
         $reports = self::get_reports();
-        if (!$reports) echo '<p>No reports yet.</p>';
-        echo '<table class="widefat striped"><thead><tr><th>Report</th><th>URI</th><th>Method</th><th>Total</th><th>Queries</th><th>Actions</th></tr></thead><tbody>';
+        if (!$reports) echo '<p>هنوز گزارشی ثبت نشده است.</p>';
+        echo '<table class="widefat striped"><thead><tr><th>زمان گزارش (UTC)</th><th>مسیر</th><th>روش درخواست</th><th>زمان کل</th><th>پرس‌وجوها</th><th>عملیات</th></tr></thead><tbody>';
         foreach ($reports as $r) {
             $detail = admin_url('tools.php?page=wprp&report=' . rawurlencode($r['id']));
-            echo '<tr><td>' . esc_html($r['time_utc']) . '</td><td>' . esc_html($r['uri']) . '</td><td>' . esc_html($r['method']) . '</td><td>' . esc_html($r['total_seconds']) . 's</td><td>' . esc_html($r['query_count']) . '</td><td><a href="' . esc_url($detail) . '">View details</a></td></tr>';
+            echo '<tr><td>' . esc_html($r['time_utc']) . '</td><td>' . esc_html($r['uri']) . '</td><td>' . esc_html($r['method']) . '</td><td>' . esc_html($r['total_seconds']) . ' ثانیه</td><td>' . esc_html($r['query_count']) . '</td><td><a href="' . esc_url($detail) . '">مشاهده جزئیات</a></td></tr>';
         }
-        echo '</tbody></table>';
+        echo '</tbody>';
+        WPRP_Dashboard::totals(6, count($reports), 'جمع زمان درخواست‌ها: ' . number_format_i18n(array_sum(array_column($reports, 'total_seconds')), 3) . ' ثانیه | جمع پرس‌وجوها: ' . number_format_i18n(array_sum(array_column($reports, 'query_count'))));
+        echo '</table>';
         echo '</section>';
         if (WPRP_Browser::valid_id($_GET['report'] ?? null)) self::render_report($_GET['report']);
         echo '<form method="post" style="margin-top:20px">';
         wp_nonce_field('wprp_delete_reports');
-        echo '<button class="button" name="wprp_delete" value="1" onclick="return confirm(\'Delete all profiler reports?\')">Delete all reports</button></form>';
-        echo '<h2>Important limitations</h2><ul><li>Included files are listed, but PHP does not expose reliable per-file include duration without deeper instrumentation.</li><li>Callback profiling covers selected hooks and adds measurement overhead. Browser captures expire after seven days.</li><li>SQL capture uses WordPress SAVEQUERIES and therefore starts when this plugin is loaded; very early bootstrap queries may be missed.</li><li>Do not leave profiling enabled for public traffic. Reports can contain SQL values and file paths.</li></ul></div>';
+        echo '<button class="button" name="wprp_delete" value="1" onclick="return confirm(\'همه گزارش‌ها حذف شوند؟\')">حذف همه گزارش‌ها</button></form>';
+        echo '<h2>محدودیت‌های اندازه‌گیری</h2><ul><li>فهرست فایل‌های PHP ثبت می‌شود. اندازه‌گیری دقیق زمان بارگذاری هر فایل به ابزار جداگانه نیاز دارد.</li><li>زمان‌سنجی بخشی از هوک‌ها را پوشش می‌دهد و خودش مقداری زمان مصرف می‌کند. داده‌های مرورگر پس از هفت روز منقضی می‌شوند.</li><li>ثبت پرس‌وجوهای دیتابیس با بارگذاری افزونه آغاز می‌شود. پرس‌وجوهای مراحل اولیه ممکن است ثبت نشوند.</li><li>گزارش‌ها ممکن است شامل مقادیر دیتابیس و مسیر فایل‌ها باشند. ابزار را فقط برای درخواست‌های آزمایشی به کار ببرید.</li></ul></div>';
     }
 
     private static function get_reports() {
@@ -263,45 +265,53 @@ final class WPR_Request_Profiler {
     private static function render_report($id) {
         $upload = wp_upload_dir();
         $file = trailingslashit($upload['basedir']) . 'wp-request-profiler/' . $id . '.json';
-        if (!is_file($file)) { echo '<p>Report not found.</p>'; return; }
+        if (!is_file($file)) { echo '<p>گزارش پیدا نشد.</p>'; return; }
         $r = json_decode((string)file_get_contents($file), true);
-        if (!is_array($r)) { echo '<p>Invalid report.</p>'; return; }
+        if (!is_array($r)) { echo '<p>گزارش نامعتبر است.</p>'; return; }
         $r = self::attach_browser($r, $id);
         WPRP_Dashboard::findings($r);
         echo '<section class="wprp-panel"><h2>' . esc_html($r['uri']) . '</h2>';
         echo '<p>' . esc_html($r['method'] . ' / ' . $r['time_utc']) . '</p>';
         WPRP_Dashboard::metrics(array(
-            'PHP request' => number_format_i18n($r['total_seconds'], 2) . ' s',
-            'SQL time' => number_format_i18n($r['query_seconds'] * 1000) . ' ms',
-            'SQL queries' => number_format_i18n($r['query_count']),
-            'Peak memory' => size_format($r['peak_memory'], 1),
+            'زمان پردازش PHP' => number_format_i18n($r['total_seconds'], 2) . ' ثانیه',
+            'زمان دیتابیس' => number_format_i18n($r['query_seconds'] * 1000) . ' میلی‌ثانیه',
+            'تعداد پرس‌وجوها' => number_format_i18n($r['query_count']),
+            'بیشترین مصرف حافظه' => size_format($r['peak_memory'], 1),
         ));
-        echo '<p><a class="button button-primary" href="' . esc_url(wp_nonce_url(admin_url('tools.php?page=wprp&download=' . rawurlencode($id)), 'wprp_download_' . $id)) . '">Download JSON report</a></p></section>';
+        echo '<p><a class="button button-primary" href="' . esc_url(wp_nonce_url(admin_url('tools.php?page=wprp&download=' . rawurlencode($id)), 'wprp_download_' . $id)) . '">دانلود گزارش JSON</a></p></section>';
         echo '<details class="wprp-panel"><summary>جزئیات فنی گزارش</summary>';
         WPRP_Dashboard::diagnostics($r);
         $phases = $r['phases'] ?? self::phases((array) ($r['marks'] ?? array()), (float) $r['total_seconds']);
-        echo '<section class="wprp-panel" id="wprp-phases"><h3>Request phases</h3>';
-        echo '<p>Each row shows elapsed time between checkpoints after profiler activation.</p>';
-        echo '<table class="widefat striped"><thead><tr><th>From</th><th>To</th><th>Wall time</th></tr></thead><tbody>';
+        echo '<section class="wprp-panel" id="wprp-phases"><h3>مراحل پردازش درخواست</h3>';
+        echo '<p>هر ردیف زمان سپری‌شده بین دو مرحله پس از شروع ثبت را نشان می‌دهد.</p>';
+        echo '<table class="widefat striped"><thead><tr><th>از</th><th>تا</th><th>زمان سپری‌شده</th></tr></thead><tbody>';
         foreach ($phases as $phase) {
             echo '<tr><td>' . esc_html($phase['from']) . '</td><td>' . esc_html($phase['to']) .
-                '</td><td>' . esc_html(number_format($phase['seconds'], 3)) . 's</td></tr>';
+                '</td><td>' . esc_html(number_format($phase['seconds'], 3)) . ' ثانیه</td></tr>';
         }
-        echo '</tbody></table>';
-        echo '<p>Hook timings include nested work. Avoid adding hook rows together.</p>';
-        echo '<h3>Slowest hooks</h3><table class="widefat striped"><thead><tr><th>Hook</th><th>Count</th><th>Total</th><th>Max</th></tr></thead><tbody>';
-        foreach (array_slice((array)($r['hooks'] ?? array()), 0, 100, true) as $name => $h) {
-            echo '<tr><td><code>' . esc_html($name) . '</code></td><td>' . esc_html($h['count']) . '</td><td>' . esc_html(number_format($h['total'], 6)) . 's</td><td>' . esc_html(number_format($h['max'], 6)) . 's</td></tr>';
+        echo '</tbody>';
+        WPRP_Dashboard::totals(3, count($phases), 'جمع زمان مراحل: ' . number_format_i18n(array_sum(array_column($phases, 'seconds')), 3) . ' ثانیه');
+        echo '</table>';
+        echo '<p>زمان هوک‌ها شامل اجرای توابع داخلی است و ممکن است بین ردیف‌ها هم‌پوشانی داشته باشد.</p>';
+        echo '<h3>کندترین هوک‌ها</h3><table class="widefat striped"><thead><tr><th>هوک</th><th>دفعات اجرا</th><th>زمان کل</th><th>بیشترین زمان</th></tr></thead><tbody>';
+        $hooks = array_slice((array)($r['hooks'] ?? array()), 0, 100, true);
+        foreach ($hooks as $name => $h) {
+            echo '<tr><td><code>' . esc_html($name) . '</code></td><td>' . esc_html($h['count']) . '</td><td>' . esc_html(number_format($h['total'], 6)) . ' ثانیه</td><td>' . esc_html(number_format($h['max'], 6)) . ' ثانیه</td></tr>';
         }
-        echo '</tbody></table>';
-        echo '</section><section class="wprp-panel" id="wprp-sql"><h3>Slowest database queries</h3><table class="widefat striped"><thead><tr><th>Time</th><th>Caller</th><th>SQL</th></tr></thead><tbody>';
+        echo '</tbody>';
+        WPRP_Dashboard::totals(4, count($hooks), 'جمع دفعات اجرا: ' . number_format_i18n(array_sum(array_column($hooks, 'count'))));
+        echo '</table>';
+        echo '</section><section class="wprp-panel" id="wprp-sql"><h3>کندترین پرس‌وجوهای دیتابیس</h3><table class="widefat striped"><thead><tr><th>زمان</th><th>فراخواننده</th><th>SQL</th></tr></thead><tbody>';
         $queries = (array)($r['queries'] ?? array());
         usort($queries, function($a,$b){ return $b['seconds'] <=> $a['seconds']; });
-        foreach (array_slice($queries, 0, 200) as $q) {
-            echo '<tr><td>' . esc_html(number_format($q['seconds'], 6)) . 's</td><td><code>' . esc_html($q['caller']) . '</code></td><td><code style="white-space:pre-wrap">' . esc_html($q['sql']) . '</code></td></tr>';
+        $queries = array_slice($queries, 0, 200);
+        foreach ($queries as $q) {
+            echo '<tr><td>' . esc_html(number_format($q['seconds'], 6)) . ' ثانیه</td><td><code>' . esc_html($q['caller']) . '</code></td><td><code style="white-space:pre-wrap">' . esc_html($q['sql']) . '</code></td></tr>';
         }
-        echo '</tbody></table>';
-        echo '</section><details class="wprp-panel"><summary>Included files added after profiler start (' . count((array)($r['files'] ?? array())) . ')</summary><textarea readonly style="width:100%;min-height:220px">' . esc_textarea(implode("\n", (array)($r['files'] ?? array()))) . '</textarea>';
+        echo '</tbody>';
+        WPRP_Dashboard::totals(3, count($queries), 'جمع زمان ردیف‌ها: ' . number_format_i18n(array_sum(array_column($queries, 'seconds')), 6) . ' ثانیه');
+        echo '</table>';
+        echo '</section><details class="wprp-panel"><summary>فایل‌های بارگذاری‌شده پس از شروع ثبت (' . count((array)($r['files'] ?? array())) . ')</summary><textarea readonly style="width:100%;min-height:220px">' . esc_textarea(implode("\n", (array)($r['files'] ?? array()))) . '</textarea>';
         echo '</details></details>';
     }
 
@@ -325,10 +335,10 @@ final class WPR_Request_Profiler {
     public static function maybe_download() {
         if (!current_user_can(self::CAP) || !WPRP_Browser::valid_id($_GET['download'] ?? null)) return;
         $id = $_GET['download'];
-        if (!wp_verify_nonce($_GET['_wpnonce'] ?? '', 'wprp_download_' . $id)) wp_die('Invalid nonce');
+        if (!wp_verify_nonce($_GET['_wpnonce'] ?? '', 'wprp_download_' . $id)) wp_die('اعتبار درخواست تأیید نشد');
         $upload = wp_upload_dir();
         $file = trailingslashit($upload['basedir']) . 'wp-request-profiler/' . $id . '.json';
-        if (!is_file($file)) wp_die('Report not found');
+        if (!is_file($file)) wp_die('گزارش پیدا نشد');
         nocache_headers();
         header('Content-Type: application/json; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $id . '.json"');
