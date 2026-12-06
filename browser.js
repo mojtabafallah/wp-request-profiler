@@ -26,7 +26,7 @@
             /\.(css|m?js)$/i.test(entry.url) || entry.initiator === 'script' || entry.initiator === 'css';
         const selected = new Set([...resources.slice(0, 50), ...resources.filter(stylesheetOrScript).slice(0, 120)]);
         const data = {
-            ttfb_ms: navigation ? navigation.responseStart : null,
+            ttfb_ms: navigation && navigation.responseStart > 0 ? navigation.responseStart - navigation.startTime : null,
             dom_ms: navigation ? navigation.domContentLoadedEventEnd : null,
             load_ms: navigation ? navigation.loadEventEnd : null,
             resources: [...selected]
@@ -35,6 +35,8 @@
             action: 'wprp_browser',
             id: config.id,
             nonce: config.nonce,
+            expires: config.expires,
+            admin: config.admin ? '1' : '0',
             data: JSON.stringify(data)
         });
         fetch(config.endpoint, {method: 'POST', credentials: 'same-origin', body, referrerPolicy: 'no-referrer'})

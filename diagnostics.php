@@ -5,6 +5,7 @@ final class WPRP_Diagnostics {
     private static $callbacks = array();
     private static $wrappers = array();
     private static $stack = array();
+    private static $active_callbacks = array();
     private static $assets = array();
     private static $skipped = 0;
 
@@ -14,7 +15,7 @@ final class WPRP_Diagnostics {
                 $callback = $entry['function'];
                 $key = serialize(array($name, $priority, $id));
                 if (isset(self::$wrappers[$key]) && self::$wrappers[$key] === $callback) continue;
-                if (is_array($callback) && $callback[0] === 'WPR_Request_Profiler') continue;
+                if (is_array($callback) && in_array($callback[0], array('WPR_Request_Profiler', 'WPRP_Admin_Capture'), true)) continue;
                 try {
                     $reflection = new ReflectionFunction(Closure::fromCallable($callback));
                 } catch (Throwable $e) {
@@ -38,16 +39,21 @@ final class WPRP_Diagnostics {
                     'count' => 0, 'total_ms' => 0.0, 'self_ms' => 0.0, 'max_ms' => 0.0,
                 );
                 $group = serialize(array($key, $label, $file, $line));
+                $row['id'] = hash('sha256', $group);
                 self::$wrappers[$key] = static function (...$args) use ($callback, $group, $row) {
                     self::$stack[] = 0;
+                    self::$active_callbacks[] = $row['id'];
                     $start = hrtime(true);
                     try {
                         return $callback(...$args);
                     } finally {
-                        $elapsed = hrtime(true) - $start;
+                        $end = hrtime(true);
+                        $elapsed = $end - $start;
+                        array_pop(self::$active_callbacks);
                         $children = array_pop(self::$stack);
                         $parent = count(self::$stack) - 1;
                         if ($parent >= 0) self::$stack[$parent] += $elapsed;
+                        else WPRP_Observations::$spans[] = array($start, $end);
                         if (!isset(self::$callbacks[$group])) self::$callbacks[$group] = $row;
                         $stats = &self::$callbacks[$group];
                         $ms = $elapsed / 1e6;
@@ -63,7 +69,11 @@ final class WPRP_Diagnostics {
         }
     }
 
-    private static function file_owner($file) {
+    public static function current_callback() {
+        return end(self::$active_callbacks) ?: null;
+    }
+
+    public static function file_owner($file) {
         $roots = array(
             'Plugin' => WP_PLUGIN_DIR,
             'MU plugin' => WPMU_PLUGIN_DIR,
@@ -85,9 +95,9 @@ final class WPRP_Diagnostics {
         return 'Unattributed';
     }
 
-    private static function relative_file($file) {
+    public static function relative_file($file) {
         $root = wp_normalize_path(ABSPATH);
-        return strpos($file, $root) === 0 ? substr($file, strlen($root)) : $file;
+        return strpos($file, $root) === 0 ? substr($file, strlen($root)) : basename($file);
     }
 
     public static function clean_url($src) {
@@ -96,6 +106,15 @@ final class WPRP_Diagnostics {
         $scheme = strtolower($parts['scheme'] ?? '');
         if ($scheme && !in_array($scheme, array('http', 'https'), true)) return '';
         return (isset($parts['host']) ? '//' . strtolower($parts['host']) . (isset($parts['port']) ? ':' . $parts['port'] : '') : '') . $parts['path'];
+    }
+
+    public static function resource_url($src) {
+        $url = self::clean_url($src);
+        $path = (string) wp_parse_url($url, PHP_URL_PATH);
+        if (preg_match('~/(?:wp-includes|wp-admin|wp-content/(?:plugins|themes|mu-plugins))/[a-z0-9._/-]+$~i', $path) &&
+            preg_match('/\.(?:css|m?js|woff2?|ttf|svg|png|jpe?g|gif|webp|avif|ico)$/i', $path)) return $url;
+        $host = wp_parse_url($url, PHP_URL_HOST);
+        return $host ? '//' . $host . '/[path-hidden]' : '';
     }
 
     public static function script($src, $handle) { return self::asset($src, $handle, 'JS'); }
@@ -113,10 +132,12 @@ final class WPRP_Diagnostics {
                 break;
             }
         }
-        $path = (string) wp_parse_url($src, PHP_URL_PATH);
+        $safe_url = self::resource_url($src);
+        $path = strpos($safe_url, '[path-hidden]') === false ? (string) wp_parse_url($safe_url, PHP_URL_PATH) : '';
         self::$assets[$type . ':' . $handle] = array(
-            'handle' => $handle, 'type' => $type, 'file' => basename($path),
-            'component' => $owner, 'url' => $url,
+            'handle' => $handle, 'type' => $type,
+            'file' => basename($path),
+            'component' => $owner, 'url' => $safe_url,
         );
         return $src;
     }

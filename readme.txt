@@ -1,32 +1,35 @@
-WP Request Profiler 0.3.0
+WP Request Profiler 0.5.0
 
-Install:
-1. Upload the ZIP via Plugins > Add New > Upload Plugin.
-2. Activate.
-3. Open Tools > Request Profiler.
-4. Generate/rotate the token.
-5. While logged in as an administrator, append ?wprp=TOKEN to the URL you want to profile.
-   If the URL already has a query string, append &wprp=TOKEN.
-6. Load the page once. Open Tools > Request Profiler and inspect the saved report.
+ثبت پیشخوان
+1. در ابزارها ← پروفایلر درخواست، نوع محتوا و عملیات را در بخش «نشست عیب‌یابی پیشخوان» انتخاب کنید.
+2. روی «شروع نشست» بزنید و فهرست یا ویرایشگر موردنظر را دوباره باز کنید. نشست به مرورگر و ورود فعلی مدیر محدود است و بعد از ۱۵ دقیقه یا با دکمه توقف پایان می‌یابد.
+3. عملیات را اجرا کنید. در همان صفحه ابزارها، گزارش‌های پیشخوان را بر اساس نوع محتوا و عملیات فیلتر کنید. شناسه درخواست جزئیات و لینک دانلود JSON را باز می‌کند. شناسه گروه درخواست‌های مرتبط را نشان می‌دهد.
+- مسیرهای کلاسیک edit.php، post-new.php و post.php و رویدادهای ثبت نوشته پوشش دارند. باز کردن فرم با ساخت auto-draft ممکن است همراه باشد؛ این رویداد با ذخیره صریح یکی نیست.
+- REST از مسیر نوع نوشته و مسیرهای محصول ووکامرس که از صفحهٔ در حال ثبت فراخوانی شده‌اند شناسایی می‌شود. در admin-ajax.php، بارگذاری و ذخیرهٔ متغیرهای ووکامرس و Heartbeat حاوی autosave پوشش دارند. درخواست عمومی Heartbeat، گزارش‌های خود افزونه و عملیات نامرتبط کنار گذاشته می‌شوند.
+- هر بار باز شدن ویرایشگر، نشانگر گروه جداگانه دارد. مدت AJAX و REST فقط در صورت دریافت شناسهٔ پاسخ ثبت می‌شود و تا دریافت سربرگ است. پیوند کلاسیک فرم و GET بعد از ذخیره از نشانی موقت و اعتبارسنجی مقصد استفاده می‌کند.
+- مدت گروه از نخستین شروع تا آخرین ثبت سرور است و فاصله‌های بین درخواست‌ها را هم شامل می‌شود. مسیرهای سفارشی یا درخواست بدون شاهد انتساب ممکن است مستقل بمانند یا ثبت نشوند. عنوان، محتوای ذخیره، جست‌وجوی خام و کلیدهای نشست در گزارش نوشته نمی‌شوند.
 
-Security:
-- Only logged-in users with manage_options and the correct token can trigger a profile.
-- Reports are stored in wp-content/uploads/wp-request-profiler.
-- Reports can contain SQL values and server file paths. Delete them after diagnosis.
-- Do not use the profiling URL for public traffic or share it.
+ثبت و مقایسه
+1. در پیشخوان، ابزارها ← پروفایلر درخواست را باز کنید.
+2. مسیر عمومی، مانند /، و مرحله قبل یا بعد از اصلاح را انتخاب کنید. مسیر پارامتر نمی‌پذیرد. از مسیر عمومی فاقد شناسه مشتری استفاده کنید.
+3. برای ثبت جزئیات «پروفایلر روشن» را انتخاب کنید. برای سنجش سربار، «اندازه‌گیری سبک با پروفایلر خاموش» را هم در همان شرایط تکرار کنید. حالت سبک فقط ثبت حداقلی، مرورگر و ذخیره گزارش دارد.
+4. نشانی پنج دقیقه اعتبار دارد و برای یک GET استفاده می‌شود. در پنجره خصوصی نمونه مهمان و در مرورگر واردشده نمونه کاربر را بگیرید. برای هر تکرار نشانی جدید بسازید.
+5. مطمئن شوید CDN و کش کامل صفحه آزمایش از درخواست عبور می‌کنند. Cache-Control و DONOTCACHEPAGE پس از شروع وردپرس اعمال می‌شوند. لایه‌ای که قبل از وردپرس پاسخ می‌دهد ممکن است این درخواست را به PHP نرساند.
+6. پس از پایان بارگذاری، فهرست را تازه کنید. گزارش‌ها را از صفحه ابزارها باز یا JSON را دانلود کنید. برای مقایسه چند نمونه از هر مرحله در شرایط یکسان ثبت کنید.
 
-Limitations:
-- SQL timing uses SAVEQUERIES and begins when this normal plugin is loaded. It cannot capture queries that ran earlier in bootstrap.
-- Hook timing is aggregate per hook, not per individual callback.
-- Included files are listed; reliable per-file include execution time is not exposed by PHP without deeper instrumentation.
-- Profiling adds overhead. Compare multiple runs and never treat profiled timings as production baseline.
+تفسیر زمان
+- شروع PHP از REQUEST_TIME_FLOAT می‌آید. اندازه‌گیری یکنواخت از ابتدای ثبت افزونه تا شروع تهیه گزارش در هوک shutdown است. زمان ساخت گزارش و اولین ثبت در دیتابیس به‌صورت جداگانه اندازه‌گیری می‌شوند.
+- آغاز هوک از مشاهده all و پایان از نشانگر دیرهنگام می‌آید. ترتیب اولویت‌ها و آرگومان‌های توابع اصلی حفظ می‌شود. نشانگر ممکن است قبل از تابعی در همان اولویت اجرا شود. توابع مرجع‌پذیر و توابع اضافه‌شده پس از شروع هوک ممکن است اندازه‌گیری نشوند.
+- زمان مستقیم تابع شامل کار اندازه‌گیری‌نشده است. زمان فرزند اندازه‌گیری‌شده از والد کم می‌شود. بازه‌های پوشش از بازه توابع سطح اول محاسبه می‌شوند و هم‌پوشانی تو‌در‌تو دوبار جمع نمی‌شود.
+- نقطه انتخاب قالب، مشاهده template_include است. فاصله نقاط خط زمانی مدت قطعی اجرای فایل قالب نیست.
+- در حالت عیب‌یابی، آرایه elementor_css_parse برای هر اجرای هوک elementor/css-file/post/parse شناسه سند، نوع نوشته و قالب، مدت تا نشانگر انتهایی هوک و تابع والد اندازه‌گیری‌شده را ثبت می‌کند. این مدت فقط بازه هوک است.
+- شاهد تولید CSS تنها هنگام مشاهده مسیر update_file و ثبت متادیتای همان شیء افزوده می‌شود. برای CSS درون‌خطی، محتوای غیرخالی در متادیتای نوشته‌شده و برای فایل، تغییر وضعیت فایل محلیِ غیرخالی لازم است. تغییرات فایل با اندازه، زمان و شناسه فایل سنجیده می‌شوند. نوشتن دوباره با وضعیت یکسان ممکن است قابل تشخیص نباشد. فیلدهای نامشخص null هستند.
+- SQL از SAVEQUERIES می‌آید و فقط نوع و شناسه الگوی تقریبی ذخیره می‌شود. متن SQL و مقادیر آن در گزارش ذخیره نمی‌شوند. شناسه‌ها بین نصب‌ها قابل مقایسه نیستند.
+- HTTP از هوک‌های WordPress HTTP API مشاهده می‌شود. درخواست مستقیم transport و بعضی مسیرهای بدون هوک پایان پوشش ندارند. برای فایل‌ها تعداد ثبت می‌شود.
+- TTFB مرورگر از آغاز navigation تا responseStart است. در صورت اتمام بارگذاری، مرورگر داده را با شناسه همان صفحه می‌فرستد. تفاوت این عدد با زمان PHP تا snapshot، زمان هیچ جزء شبکه یا هاست را به تنهایی مشخص نمی‌کند.
+- وضعیت کش فقط از سربرگ قابل مشاهده در PHP ثبت می‌شود. اطلاعات CDN که بعداً افزوده می‌شوند ممکن است در دسترس نباشند. کش نامشخص تأیید دور زدن کش نیست.
 
-0.2.0 adds sequential request phases and limits hook timing to selected diagnostic hooks. Hook durations include nested work.
-
-Changes in 0.3.0:
-- Reports rank measured PHP callback self time by component and show callback names, hooks, and source files.
-- Callback timing covers selected hooks and can miss callbacks added after a hook starts. Reference-sensitive callbacks are skipped.
-- Browser capture shows resource file names, matching WordPress handles, request durations, and navigation metrics. Collection requires a completed browser load and an authenticated AJAX request.
-- Browser resource timing describes network loading. It does not measure JavaScript execution or stylesheet processing. Resource requests can overlap.
-- Browser data expires after seven days. Download JSON after the browser data appears to retain it.
-- WordPress asset owner labels are inferred from the emitted URL. Bundles, rewritten URLs, and third-party assets can be unattributed.
+دسترسی و داده
+- گزارش‌های جدید در گزینه‌های غیر autoload دیتابیس ذخیره می‌شوند. مشاهده، حذف و دانلود برای مدیر است. دریافت داده مرورگر امضای موقت وابسته به شناسه گزارش دارد.
+- نشانی یک‌بارمصرف را منتشر نکنید. افزونه کلید خام را ذخیره نمی‌کند. ثبت URL در لاگ سرویس‌های دیگر به تنظیمات همان سرویس‌ها وابسته است.
+- گزارش‌های محلی قدیمی هنگام باز کردن پیشخوان با حذف متن SQL به دیتابیس منتقل می‌شوند. مسیر uploads/wp-request-profiler را تا تکمیل انتقال در تنظیمات وب‌سرور مسدود نگه دارید.
