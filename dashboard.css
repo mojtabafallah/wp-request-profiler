@@ -1,0 +1,25 @@
+.wprp-dashboard { --ink:#192943; --muted:#4b5c72; --line:#dce4ef; --blue:#174fce; color:var(--ink); max-width:1450px; }
+.wprp-dashboard .wprp-hero { background:linear-gradient(112deg,#142443,#203e72); color:#fff; border-radius:16px; padding:24px 28px; margin:18px 0; }
+.wprp-dashboard .wprp-hero h1 { color:inherit; font-size:clamp(23px,3vw,34px); font-weight:700; padding:0; }
+.wprp-dashboard .wprp-hero p { color:#e0eafe; margin-bottom:0; }
+.wprp-dashboard h2 { font-size:22px; }
+.wprp-dashboard h3 { font-size:17px; margin-top:0; }
+.wprp-dashboard .wprp-panel { background:#fff; border:1px solid var(--line); border-radius:12px; margin:16px 0; padding:20px; box-shadow:0 2px 6px #15274208; }
+.wprp-dashboard .wprp-panel p { color:var(--muted); }
+.wprp-dashboard .wprp-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px; margin:14px 0; }
+.wprp-dashboard .wprp-metrics div { background:#f3f7ff; border:1px solid #e2eafe; border-radius:10px; padding:14px; }
+.wprp-dashboard .wprp-metrics dt { font-weight:600; color:var(--muted); }
+.wprp-dashboard .wprp-metrics dd { margin:5px 0 0; font-size:22px; font-weight:700; }
+.wprp-dashboard .wprp-nav { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+.wprp-dashboard .wprp-nav a { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 12px; color:var(--blue); font-weight:600; }
+.wprp-dashboard .wprp-scroll { overflow:auto; max-height:570px; border:1px solid var(--line); border-radius:8px; }
+.wprp-dashboard table { border-color:var(--line); box-shadow:none; }
+.wprp-dashboard .wprp-scroll thead { position:sticky; top:0; background:#edf3ff; z-index:1; }
+.wprp-dashboard td, .wprp-dashboard th { overflow-wrap:anywhere; }
+.wprp-dashboard .wprp-scroll td { min-width:70px; }
+.wprp-dashboard details { margin-top:14px; }
+.wprp-dashboard summary { cursor:pointer; padding:6px 0; font-weight:600; color:var(--blue); }
+.wprp-dashboard section { scroll-margin-top:55px; }
+@media (max-width:782px) {
+    .wprp-dashboard .wprp-hero, .wprp-dashboard .wprp-panel { padding:14px; }
+}
